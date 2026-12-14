@@ -49,7 +49,7 @@ journey.forEach(step => {
 
 // ---------- Кофе хандив ----------
 // Supabase → Project Settings хэсгээс хуулна. service_role / secret түлхүүрийг ХЭЗЭЭ Ч бүү тавь.
-const SUPABASE_URL = "https://uuwgwusqwlbdhgnallet.supabase.co/rest/v1/";
+const SUPABASE_URL = "https://uuwgwusqwlbdhgnallet.supabase.co";
 const SUPABASE_KEY = "sb_publishable_P3M51W1ZcHAtMWsnCeUodg_7TvBqhMI";
 const db = window.supabase && !SUPABASE_URL.includes("ТАНЫ")
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
@@ -81,7 +81,7 @@ function render() {
   list.textContent = "";
   supporters.forEach(s => {
     const item = el("li", "", list);
-    el("strong", `${s.name} · ${s.cups} кофе`, item);
+    el("strong", `${s.name} · ${s.cups} кофе · ${money(s.cups * PRICE)}`, item);
     if (s.message) el("p", s.message, item);
   });
   const total = supporters.reduce((sum, s) => sum + s.cups, 0);
@@ -138,10 +138,11 @@ form.addEventListener("submit", async event => {
     .from("supporters")
     .insert({ name, message: messageInput.value.trim(), cups });
   button.disabled = false;
-  if (error) {
-    statusText.textContent = "Илгээж чадсангүй. Дахин оролдоно уу.";
-    return;
-  }
+if (error) {
+  console.error(error);
+  statusText.textContent = "Алдаа: " + error.message;
+  return;
+}
   statusText.textContent = `Баярлалаа, ${name}! ☕`;
   form.reset();
   select(1);
