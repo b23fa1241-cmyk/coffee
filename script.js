@@ -1,19 +1,35 @@
 // ---------- Миний аялал: картууд массиваас үүснэ ----------
 const journey = [
-  { title: "1-р шат: HTML", text: "Семантик таг хуудсанд утга, бүтэц өгдгийг ойлгосон.",
-    code: "<main>\n  <section>...</section>\n</main>" },
-  { title: "1-р шат: CSS", text: "Эхлээд утсанд зориулж бичээд, том дэлгэцэд багана нэмдэг болсон.",
-    code: "@media (min-width: 768px) {\n  .grid { grid-template-columns: 1fr 1fr; }\n}" },
-  { title: "2-р шат: JavaScript", text: "Үйлдэл барьж, дэлгэцийн агуулгыг өөрчилж сурсан.",
-    code: "form.addEventListener('submit', e => {\n  e.preventDefault();\n});" },
-  { title: "3-р шат: React", text: "Давтагдах хэсгийг component болгож, map ашиглан зурдаг.",
-    code: "{items.map(i => <Card key={i.id} {...i} />)}" },
-  { title: "Өгөгдлийн сан: Supabase", text: "Өгөгдлөө хүснэгтэд хадгалж, сайтаасаа уншиж сурсан.",
-    code: "const { data } = await supabase\n  .from('products').select('*');" },
-  { title: "9-р шат: Deploy", text: "GitHub руу push хийхэд сайт интернэтэд шинэчлэгддэг.",
-    code: "git add .\ngit commit -m \"update\"\ngit push" },
-  { title: "11-р шат: Хүртээмж", text: "Зурагт alt, талбарт label өгвөл хүн бүр ашиглаж чадна.",
-    code: "<label for=\"name\">Нэр</label>\n<input id=\"name\">" }
+  {
+    title: "1-р шат: HTML + CSS",
+    text: "Веб хуудасны бүтэц, загварыг бүтээж, гар утас болон том дэлгэцэд тохируулан загварчилж сурсан.",
+    code: "<main>\n  <section>...</section>\n</main>"
+  },
+  {
+    title: "2-р шат: JavaScript",
+    text: "Хэрэглэгчийн үйлдэлд хариу үзүүлэх, өгөгдөл боловсруулах болон хуудасны агуулгыг динамикаар өөрчилж сурсан.",
+    code: "form.addEventListener('submit', e => {\n  e.preventDefault();\n});"
+  },
+  {
+    title: "3-р шат: React",
+    text: "Component ашиглан интерфэйсийг хэсэгчлэн зохион байгуулж, дахин ашиглах боломжтой бүтэц бүтээж сурсан.",
+    code: "{items.map(i => <Card key={i.id} {...i} />)}"
+  },
+  {
+    title: "4-р шат: API ба өгөгдөл",
+    text: "API ашиглан өгөгдөл татах, илгээх болон веб системийг бусад үйлчилгээтэй холбож сурсан.",
+    code: "const response = await fetch('/api/products');\nconst data = await response.json();"
+  },
+  {
+    title: "5-р шат: Өгөгдлийн сан ба SQL",
+    text: "Өгөгдлийн сангийн бүтэц зохион байгуулж, SQL ашиглан мэдээлэл хадгалах, хайх, шинэчилж сурсан.",
+    code: "SELECT * FROM products\nWHERE price > 10000;"
+  },
+  {
+    title: "9-р шат: Deploy ба Production",
+    text: "Веб системээ GitHub болон Vercel ашиглан интернэтэд байршуулж, бодит хэрэглээнд нэвтрүүлж сурсан.",
+    code: "git add .\ngit commit -m \"update\"\ngit push"
+  }
 ];
 
 // Элемент үүсгээд текстийг textContent-оор аюулгүй оруулна
@@ -32,6 +48,13 @@ journey.forEach(step => {
 });
 
 // ---------- Кофе хандив ----------
+// Supabase → Project Settings хэсгээс хуулна. service_role / secret түлхүүрийг ХЭЗЭЭ Ч бүү тавь.
+const SUPABASE_URL = "https://uuwgwusqwlbdhgnallet.supabase.co/rest/v1/";
+const SUPABASE_KEY = "sb_publishable_P3M51W1ZcHAtMWsnCeUodg_7TvBqhMI";
+const db = window.supabase && !SUPABASE_URL.includes("ТАНЫ")
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+  : null;
+
 const KEY = "coffeeSupporters";
 const PRICE = 5000;
 const form = document.getElementById("form");
@@ -72,7 +95,32 @@ function select(value) {
 }
 sizeButtons.forEach(b => b.addEventListener("click", () => select(Number(b.dataset.cups))));
 
-form.addEventListener("submit", event => {
+// localStorage нь сүүлд татсан жагсаалтын нөөц хуулбар
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(supporters));
+  } catch {}
+}
+
+async function fetchSupporters() {
+  if (!db) {
+    statusText.textContent = "Supabase холбогдоогүй байна.";
+    return;
+  }
+  const { data, error } = await db
+    .from("supporters")
+    .select("name, message, cups")
+    .order("created_at", { ascending: false });
+  if (error) {
+    statusText.textContent = "Жагсаалтыг шинэчилж чадсангүй. Хуудсаа дахин ачаална уу.";
+    return;
+  }
+  supporters = data;
+  save();
+  render();
+}
+
+form.addEventListener("submit", async event => {
   event.preventDefault();
   const name = nameInput.value.trim();
   if (!name) {
@@ -80,17 +128,25 @@ form.addEventListener("submit", event => {
     nameInput.focus();
     return;
   }
-  supporters.unshift({ name, message: messageInput.value.trim(), cups });
-  let note = `Баярлалаа, ${name}! ☕`;
-  try {
-    localStorage.setItem(KEY, JSON.stringify(supporters));
-  } catch {
-    note += " (Энэ браузерт хадгалж чадсангүй.)";
+  if (!db) {
+    statusText.textContent = "Supabase холбогдоогүй байна.";
+    return;
   }
-  statusText.textContent = note;
+  const button = form.querySelector('[type="submit"]');
+  button.disabled = true;
+  const { error } = await db
+    .from("supporters")
+    .insert({ name, message: messageInput.value.trim(), cups });
+  button.disabled = false;
+  if (error) {
+    statusText.textContent = "Илгээж чадсангүй. Дахин оролдоно уу.";
+    return;
+  }
+  statusText.textContent = `Баярлалаа, ${name}! ☕`;
   form.reset();
   select(1);
-  render();
+  await fetchSupporters();
 });
 
 render();
+fetchSupporters();
